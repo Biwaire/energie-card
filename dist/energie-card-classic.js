@@ -26,7 +26,7 @@
  INSTALL (EN) — drop in /config/www, add an iframe card pointing to /local/<file>.html.
     Sensors are auto-discovered (solar, grid, Izypower Titan batteries, EV, water heater, Solcast, weather).
 */
-/* Style « Classique (v2) » de la carte energie-card 1.6.1.
+/* Style « Classique (v2) » de la carte energie-card 1.6.2.
    Chargé automatiquement par energie-card.js quand ce style est choisi :
    NE PAS l'ajouter comme ressource. */
 (window.__ENERGIE_CARD_DASH = window.__ENERGIE_CARD_DASH || {})["classic"] = {
@@ -848,11 +848,11 @@ var d=v-sv.o;st.textContent=d>=0?'✔ objectif '+sv.o+' % atteint (+'+Math.round
 setupAut();
 
 function setupAlert(){try{var gt=document.querySelector('.rxgrid')||document.querySelector('.nd.n-grid'),st=document.getElementById('stage');if(!gt||!st)return;
-var L=[2000,3000,4500,6000,9000],sv=4500;try{var o=JSON.parse(localStorage.getItem('rx-gthr')||'{}');if(L.indexOf(o.t)>=0)sv=o.t}catch(e){}
+var L=[2000,3000,4500,6000,9000,12000,15000,18000],sv=4500;try{var o=JSON.parse(localStorage.getItem('rx-gthr')||'{}');if(L.indexOf(o.t)>=0)sv=o.t}catch(e){}
 var css=document.createElement('style');css.textContent='@keyframes rxA{0%,100%{box-shadow:0 0 0 2px #ff3b3b,0 0 18px #ff3b3b99}50%{box-shadow:0 0 0 2px #ff9a9a,0 0 44px #ff3b3b}}@keyframes rxB{0%,100%{opacity:1}50%{opacity:.55}}.rxal{animation:rxA .9s ease-in-out infinite!important;border-color:#ff3b3b!important}';document.head.appendChild(css);
 var ch=document.createElement('div');ch.style.cssText='position:absolute;left:462px;top:14px;width:92px;height:50px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;text-align:center;font:700 11px Inter,sans-serif;letter-spacing:.06em;border-radius:12px;border:1.5px solid #ff8a5a;color:#ffd0b8;background:rgba(40,16,10,.85);box-shadow:0 0 14px rgba(255,138,90,.45);cursor:pointer;z-index:80';
 function pch(){ch.innerHTML='⚡ SEUIL RÉSEAU<span style="font:800 17px \'JetBrains Mono\',monospace;letter-spacing:0;color:#fff">'+(sv/1000).toString().replace('.',',')+' kW</span>'}pch();
-ch.addEventListener('click',function(e){e.stopPropagation();sv=L[(L.indexOf(sv)+1)%L.length];try{localStorage.setItem('rx-gthr',JSON.stringify({t:sv}))}catch(x){}pch()});st.appendChild(ch);
+var unl=0,ulT=0;function pch2(){pch();if(Date.now()<unl){ch.style.borderColor='#ffd24a';ch.style.boxShadow='0 0 18px rgba(255,210,74,.8)';ch.firstChild.textContent='🔓 TOUCHER = +'}else{ch.style.borderColor='#ff8a5a';ch.style.boxShadow='0 0 14px rgba(255,138,90,.45)'}}ch.addEventListener('click',function(e){e.stopPropagation();var t=Date.now();if(t<unl){sv=L[(L.indexOf(sv)+1)%L.length];try{localStorage.setItem('rx-gthr',JSON.stringify({t:sv}))}catch(x){}}unl=t+4000;clearTimeout(ulT);ulT=setTimeout(function(){unl=0;pch2()},4050);pch2()});st.appendChild(ch);
 var bn=document.createElement('div');bn.style.cssText='position:absolute;left:250px;top:92px;width:700px;height:46px;display:none;align-items:center;justify-content:center;gap:14px;border-radius:12px;background:linear-gradient(90deg,#5a0a14ee,#a01426ee,#5a0a14ee);border:2px solid #ff5a5a;color:#fff;font:800 22px Inter,sans-serif;letter-spacing:.08em;z-index:60;animation:rxA .9s ease-in-out infinite;pointer-events:none;white-space:nowrap';st.appendChild(bn);
 var hold=0,was=false;
 setInterval(function(){try{var g=D.grid,on=g>sv;if(on)hold=Math.min(hold+1,10);else hold=Math.max(hold-1,0);var act=on&&hold>=3||was&&hold>0&&g>sv*.92;
@@ -1475,8 +1475,8 @@ document.getElementById('rpS').oninput=function(){rpI=+this.value;rpApply()};
 setInterval(function(){if(!RPON)return;if(rpPlay){rpI+=.6;if(rpI>=REC.length-1){rpI=REC.length-1;rpPlay=false;document.getElementById('rpP').textContent='▶'}document.getElementById('rpS').value=Math.round(rpI)}rpApply()},100);
 /* réglages : seuil, veille cinéma, voix */
 var TP=document.createElement('div');TP.className='lp';TP.style.cssText='left:1000px;top:180px;width:346px;height:186px;border-radius:16px!important;display:none;z-index:60;pointer-events:auto;padding:12px 14px;color:#eaf8ff;font:700 16px Inter,sans-serif';
-TP.innerHTML='<div style="font-size:15px;color:#9fd2ff">SEUIL DE SURCHARGE (MAISON OU RÉSEAU)</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="v24b" id="thM">−</button><div id="thV" style="flex:1;text-align:center;font-size:34px;font-weight:800;color:#ff8a5a"></div><button class="v24b" id="thP">+</button></div><input id="thS" type="range" min="500" max="15000" step="500" style="width:100%;margin-top:4px"><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:16px"><input type="checkbox" id="cfC" style="width:20px;height:20px"> Veille cinéma (10 min)</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:16px"><input type="checkbox" id="cfV" style="width:20px;height:20px"> Alertes vocales</label>';L.appendChild(TP);
-function thSet(v){v=Math.max(500,Math.min(15000,Math.round(v/500)*500));CFG.thr=v;ALERT_GRID=v;saveCfg();document.getElementById('thV').textContent=kw1(v)+' kW';document.getElementById('thS').value=v;pT.textContent='⚡ '+kw1(v)+' kW'}
+TP.innerHTML='<div style="font-size:15px;color:#9fd2ff">SEUIL DE SURCHARGE (MAISON OU RÉSEAU)</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><button class="v24b" id="thM">−</button><div id="thV" style="flex:1;text-align:center;font-size:34px;font-weight:800;color:#ff8a5a"></div><button class="v24b" id="thP">+</button></div><input id="thS" type="range" min="500" max="18000" step="500" style="width:100%;margin-top:4px"><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:16px"><input type="checkbox" id="cfC" style="width:20px;height:20px"> Veille cinéma (10 min)</label><label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:16px"><input type="checkbox" id="cfV" style="width:20px;height:20px"> Alertes vocales</label>';L.appendChild(TP);
+function thSet(v){v=Math.max(500,Math.min(18000,Math.round(v/500)*500));CFG.thr=v;ALERT_GRID=v;saveCfg();document.getElementById('thV').textContent=kw1(v)+' kW';document.getElementById('thS').value=v;pT.textContent='⚡ '+kw1(v)+' kW'}
 thSet(CFG.thr);document.getElementById('cfC').checked=!!CFG.cine;document.getElementById('cfV').checked=!!CFG.voice;
 document.getElementById('thM').onclick=function(){thSet(CFG.thr-500)};document.getElementById('thP').onclick=function(){thSet(CFG.thr+500)};document.getElementById('thS').oninput=function(){thSet(+this.value)};
 document.getElementById('cfC').onchange=function(){CFG.cine=this.checked?1:0;saveCfg()};document.getElementById('cfV').onchange=function(){CFG.voice=this.checked?1:0;saveCfg();if(CFG.voice)say('Alertes vocales activées')};
@@ -1645,7 +1645,7 @@ mm.addEventListener('change',function(e){if(e.target.id==='rxK')kind();if(e.targ
 mm.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;var a=b.getAttribute('data-a'),i=+b.getAttribute('data-i');
 if(a==='close'){mm.style.display='none';return}
 if(a==='tog'){R[i].off=!R[i].off;save();render();list()}
-else if(a==='del'){R.splice(i,1);save();render();list()}
+else if(a==='del'){if(b._ok&&Date.now()<b._ok){R.splice(i,1);save();render();list()}else{b._ok=Date.now()+4000;b._old=b.innerHTML;b.innerHTML='Supprimer ?';b.style.background='#a01426';b.style.color='#fff';setTimeout(function(){try{b._ok=0;b.innerHTML=b._old;b.style.background='';b.style.color=''}catch(x){}},4000)}}
 else if(a==='fait'){var r=R[i],now=new Date(),o=null;if(r.k==='week'||r.k==='biweek'||r.k==='date'||r.k==='year'){var oc=occs(r,now);if(oc.length)o=oc[0]}
 if(o)r.done=ds(o);else{/* prochaine échéance */var n=new Date();for(var j=0;j<400;j++){var d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+j);var tmp=occs(r,new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59));if(tmp.length){r.done=ds(tmp[tmp.length-1]);break}}}
 save();render();list()}
