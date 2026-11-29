@@ -19,7 +19,7 @@
  INSTALL (EN): drop in /config/www and add an iframe card to /local/<file>.html. Sensors and storage
     batteries of any brand are auto-discovered; charge/discharge sign is auto-calibrated.
 */
-/* Style « Tuyaux (salle de tazzdel) » de la carte energie-card 1.6.2.
+/* Style « Tuyaux (salle de tazzdel) » de la carte energie-card 1.7.0.
    Chargé automatiquement par energie-card.js quand ce style est choisi :
    NE PAS l'ajouter comme ressource. */
 (window.__ENERGIE_CARD_DASH = window.__ENERGIE_CARD_DASH || {})["tuyaux"] = {
@@ -99,7 +99,7 @@ const E=Object.assign({pv:'',grid:'',ev:'',evSoc:'',evRange:'',evLid:'',ecs:'',e
 /* Batteries de stockage (4 maxi) : TOUTES MARQUES détectées automatiquement (niveau % + puissance).
    Pour forcer : {id:'b1',name:'Ma batterie',lvl:'sensor.x_niveau',pw:'sensor.x_puissance',tmp:'sensor.x_temp',k:1}
    k=1 : puissance positive = charge ; k=-1 : positive = décharge ; pw2 : capteur de décharge séparé */
-const UN=Array.isArray(__C.batteries)&&__C.batteries.some(b=>b&&b.level)?__C.batteries.filter(b=>b&&b.level).slice(0,4).map((b,i)=>{const io=!!(b.power_in||b.power_out);return{id:'b'+(i+1),hp:!!b.hide_power,label:b.label?String(b.label).slice(0,10):'',slot:__C.batteries.indexOf(b),name:b.name||('Batterie '+(__C.batteries.indexOf(b)+1)),lvl:b.level,pw:io?(b.power_in||b.power_out):(b.power||''),pw2:io&&b.power_in?(b.power_out||''):'',k:(io&&!b.power_in?-1:(!io&&/bat_in_out/.test(b.power||'')?-1:1))*(b.invert?-1:1)*(__C.invert_bat?-1:1),tmp:b.temperature||'sensor.aucun'}}):[
+const UN=Array.isArray(__C.batteries)&&__C.batteries.some(b=>b&&b.level)?__C.batteries.filter(b=>b&&b.level).slice(0,4).map((b,i)=>{const io=!!(b.power_in||b.power_out);return{id:'b'+(i+1),auto:!io&&!b.invert,hp:!!b.hide_power,label:b.label?String(b.label).slice(0,10):'',slot:__C.batteries.indexOf(b),name:b.name||('Batterie '+(__C.batteries.indexOf(b)+1)),lvl:b.level,pw:io?(b.power_in||b.power_out):(b.power||''),pw2:io&&b.power_in?(b.power_out||''):'',k:(io&&!b.power_in?-1:(!io&&/bat_in_out/.test(b.power||'')?-1:1))*(b.invert?-1:1)*(__C.invert_bat?-1:1),tmp:b.temperature||'sensor.aucun'}}):[
  {id:'b1',name:'Batterie 1',lvl:'sensor.batterie_1_niveau',pw:'sensor.batterie_1_puissance',tmp:'sensor.batterie_1_temp'},
  {id:'b2',name:'Batterie 2',lvl:'sensor.batterie_2_niveau',pw:'sensor.batterie_2_puissance',tmp:'sensor.batterie_2_temp'},
  {id:'b3',name:'Batterie 3',lvl:'sensor.batterie_3_niveau',pw:'sensor.batterie_3_puissance',tmp:'sensor.batterie_3_temp'},
@@ -194,7 +194,7 @@ autoDetect((getHass()||{}).states);
 const CAL={};try{Object.assign(CAL,JSON.parse(localStorage.getItem('rx-bcal')||'{}'))}catch(e){}
 const CALS={};
 function calib(u,i,lvl,raw){
- if(!u.auto||u.pw2||lvl===null)return CAL[u.lvl]||0;
+ if(!__autoOK(u)||lvl===null)return __autoOK(u)?(CAL[u.lvl]||0):0;
  const s=CALS[u.lvl]||(CALS[u.lvl]={l:lvl,t:Date.now(),sc:0});
  if(Math.abs(raw)>150&&Math.abs(lvl-s.l)>=1){const c=Math.sign(raw)*Math.sign(lvl-s.l);s.sc+=c;s.l=lvl;
    if(Math.abs(s.sc)>=3&&!CAL[u.lvl]){CAL[u.lvl]=s.sc>0?1:-1;try{localStorage.setItem('rx-bcal',JSON.stringify(CAL))}catch(e){}}}
@@ -838,7 +838,7 @@ var CF={sol:['#ffb23a',4000,0,['0','.5','1','1.5','2','2.5','3','3.5','4'],''],'
 var G=[];
 function fW(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
 function setupSol(nd,x){var c=x[2];nd.style.cssText+=';left:12px!important;top:50px!important;width:280px!important;height:372px!important';
-var sv={m:0,s:4000};try{var o=JSON.parse(localStorage.getItem('rx-solg')||'{}');if(o.m>=0&&o.m<3)sv.m=o.m;if([2000,4000,6000,8000].indexOf(o.s)>=0)sv.s=o.s}catch(e){}
+var __PB=__C.pv_max>0?Math.round(+__C.pv_max):0,__SL=[2000,4000,6000,8000];if(__PB&&__SL.indexOf(__PB)<0){__SL.push(__PB);__SL.sort(function(a,b){return a-b})}var sv={m:0,s:__PB||4000,b:__PB};try{var o=JSON.parse(localStorage.getItem('rx-solg')||'{}');if(o.m>=0&&o.m<3)sv.m=o.m;if(__SL.indexOf(o.s)>=0&&(o.b||0)===__PB)sv.s=o.s}catch(e){}
 function save(){try{localStorage.setItem('rx-solg',JSON.stringify(sv))}catch(e){}}
 function lab(){var a=[];for(var i=0;i<9;i++){var v=sv.s*i/8000;a.push(v===0?'0':(Math.round(v*100)/100).toString().replace(/^0\./,'.'))}return a}
 ['.nv','.sb'].forEach(function(q){var e=nd.querySelector(q);if(e)e.style.display='none'});
@@ -850,10 +850,10 @@ var R=el('left:0;width:100%;top:218px;text-align:center;font:700 46px '+FM+';col
 var U=el('left:0;width:100%;top:267px;text-align:center;font:600 15px '+FM+';color:#c4d6ea;text-shadow:0 0 6px #000;z-index:2;white-space:nowrap');
 var row=el('left:0;width:100%;top:296px;display:flex;justify-content:center;gap:6px;z-index:3');
 var btns=[];['W','%','kWh'].forEach(function(t,i){var b=document.createElement('div');b.textContent=t;b.style.cssText='min-width:48px;padding:5px 0;text-align:center;font:700 14px Inter,sans-serif;border-radius:8px;border:1px solid rgba(255,178,58,.5);color:#ffd9a0;cursor:pointer;background:rgba(10,16,34,.7)';b.addEventListener('click',function(ev){ev.stopPropagation();sv.m=i;save();paint()});row.appendChild(b);btns.push(b)});
-var sb=document.createElement('div');sb.style.cssText='padding:5px 10px;text-align:center;font:700 14px Inter,sans-serif;border-radius:8px;border:1px solid rgba(127,230,255,.5);color:#bff1ff;cursor:pointer;background:rgba(10,16,34,.7)';sb.addEventListener('click',function(ev){ev.stopPropagation();var L=[2000,4000,6000,8000];sv.s=L[(L.indexOf(sv.s)+1)%4];save();build();paint()});row.appendChild(sb);
+var sb=document.createElement('div');sb.style.cssText='padding:5px 10px;text-align:center;font:700 14px Inter,sans-serif;border-radius:8px;border:1px solid rgba(127,230,255,.5);color:#bff1ff;cursor:pointer;background:rgba(10,16,34,.7)';sb.addEventListener('click',function(ev){ev.stopPropagation();var L=__SL;sv.s=L[(L.indexOf(sv.s)+1)%L.length];save();build();paint()});row.appendChild(sb);
 var row2=el('left:10px;right:10px;top:336px;display:flex;justify-content:space-between;gap:6px;z-index:3');
 var MX=document.createElement('div'),FC=document.createElement('div');[MX,FC].forEach(function(e){e.style.cssText='flex:1;padding:5px 4px;text-align:center;font:600 11px '+FM+';border-radius:8px;background:rgba(10,16,34,.7);white-space:nowrap;overflow:hidden';row2.appendChild(e)});MX.style.border='1px solid rgba(255,77,106,.55)';MX.style.color='#ffb3c0';FC.style.border='1px solid rgba(255,227,74,.5)';FC.style.color='#fff0a0';
-function paint(){btns.forEach(function(b,i){b.style.background=i===sv.m?'rgba(255,178,58,.9)':'rgba(10,16,34,.7)';b.style.color=i===sv.m?'#1a1000':'#ffd9a0'});sb.textContent='⚙ '+(sv.s/1000)+' kW'}
+function paint(){btns.forEach(function(b,i){b.style.background=i===sv.m?'rgba(255,178,58,.9)':'rgba(10,16,34,.7)';b.style.color=i===sv.m?'#1a1000':'#ffd9a0'});sb.textContent='⚙ '+String(sv.s/1000).replace('.',',')+' kW'}
 var pk={d:'',v:0,t:''};try{var p0=JSON.parse(localStorage.getItem('rx-pvmax')||'{}');if(p0.d===new Date().toDateString())pk=p0}catch(e){}
 function fcNow(){try{var d=new Date(),h=d.getHours()+d.getMinutes()/60,f=D.fc;if(!f||!f.length||h<f[0][0]||h>f[f.length-1][0])return 0;for(var i=1;i<f.length;i++){if(h<=f[i][0]){var a=f[i-1],b=f[i];return(a[1]+(b[1]-a[1])*(h-a[0])/(b[0]-a[0]))*1000}}}catch(e){}return 0}
 build();paint();
@@ -862,7 +862,7 @@ var f=fcNow(),g=x[1],ang=function(w){return -135+Math.max(0,Math.min(1,w/sv.s))*
 var m=g.querySelector('.gmx'),q=g.querySelector('.gfc');if(m)m.setAttribute('transform','rotate('+ang(pk.v)+')');if(q)q.setAttribute('transform','rotate('+ang(f)+')');
 var pct=Math.round(v/sv.s*100);
 if(sv.m===0){R.textContent=fW(v);U.textContent='W · '+pct+' % de l’échelle'}
-else if(sv.m===1){R.textContent=pct+' %';U.textContent='de '+(sv.s/1000)+' kW installés'}
+else if(sv.m===1){R.textContent=pct+' %';U.textContent='de '+String(sv.s/1000).replace('.',',')+' kW installés'}
 else{R.textContent=String(D.today||0).replace('.',',');U.textContent='kWh prévus auj. · demain '+String(D.tomorrow||0).replace('.',',')}
 MX.textContent='▲ MAX '+fW(pk.v)+' W'+(pk.t?' · '+pk.t:'');
 if(f>0){var dl=Math.round((v-f)/f*100);FC.textContent='◆ PRÉV '+fW(f)+' '+(dl>=0?'+':'')+dl+'%'}else FC.textContent='◆ PRÉV —'}catch(e){}}}
@@ -2607,6 +2607,130 @@ __H(36);
  var b=FIX[__C.brand]||(/isypower/.test(ids)?'Isypower':/pile_average|izypower|titan/.test(ids)?'Izypower':/electric_level|bat_in_out|zendure|solarflow|hyper_?2000|hub_?2000|ace_?1500|aio/.test(ids)?'Zendure':'Batteries');
  if(b!==last){last=b;document.querySelectorAll('.zbrand').forEach(function(e){e.textContent=b})}}catch(e){}}
  upd();setInterval(upd,3000)})();
+
+/* ===== Ajouts communs aux trois styles (ajoutés à la fin du code par tools/build.mjs) ===== */
+
+/* ---------- sens charge/décharge automatique ----------
+   Pour une batterie à un seul capteur de puissance, sans réglage « inversée » :
+   si le niveau % monte alors que la puissance indique une décharge (ou l'inverse) 3 fois de suite,
+   le sens est corrigé et mémorisé dans le navigateur (par batterie). */
+function __autoOK(u) {
+  if (!u || __C.auto_sign === false || __C.invert_bat || u.pin || u.pout || u.pw2) return false;
+  if (u.auto !== undefined) return !!u.auto;
+  // batterie trouvée par la détection automatique (aucune batterie dans l'éditeur)
+  return !(Array.isArray(__C.batteries) && __C.batteries.some(b => b && b.level));
+}
+function __calK(u, k, st) {
+  try {
+    if (!__autoOK(u)) return k;
+    const C = __calK.c || (__calK.c = (() => { try { return JSON.parse(localStorage.getItem('rx-bcal') || '{}') || {} } catch (e) { return {} } })());
+    const S = __calK.s || (__calK.s = {});
+    const lv = parseFloat((st[u.lvl] || {}).state), raw = rd(st, u.pw);
+    if (!isFinite(lv)) return C[u.lvl] || k;
+    const s = S[u.lvl] || (S[u.lvl] = { l: lv, sc: 0 });
+    if (Math.abs(raw) > 150 && Math.abs(lv - s.l) >= 1) {
+      s.sc += Math.sign(raw) * Math.sign(lv - s.l); s.l = lv;
+      if (Math.abs(s.sc) >= 3 && !C[u.lvl]) { C[u.lvl] = s.sc > 0 ? 1 : -1; try { localStorage.setItem('rx-bcal', JSON.stringify(C)) } catch (e) {} }
+    } else if (Math.abs(lv - s.l) >= 1) s.l = lv;
+    return C[u.lvl] || k;
+  } catch (e) { return k }
+}
+
+/* ---------- module Caméras ----------
+   Éléments affichés > Caméras : bouton 📷 dans la barre du bas.
+   cameras : liste d'entités camera.* (vide = toutes, 6 maximum) ; cameras_path : lien vers un autre tableau de bord. */
+(function () {
+  try {
+    const M = __C.modules || {};
+    if (!M.cameras) return;
+    const W = (__card.ownerDocument && __card.ownerDocument.defaultView) || globalThis;
+    const LIST = (Array.isArray(__C.cameras) ? __C.cameras : (__C.cameras ? [__C.cameras] : []))
+      .map(c => typeof c === 'string' ? c : (c && c.entity)).filter(c => /^camera\./.test(c || ''));
+    const PATH = String(__C.cameras_path || '').trim();
+    const ask = document.querySelector('.nv[data-n="ask"]');
+    if (!ask || document.getElementById('camNv')) return;
+    const nv = document.createElement('div');
+    nv.className = 'nv'; nv.id = 'camNv'; nv.setAttribute('data-n', 'cam');
+    nv.style.cssText = 'left:1130px;width:200px';
+    nv.innerHTML = '<svg class="si" viewBox="0 0 24 24" style="color:#5fe6ff"><path d="M3.5 7.5h3l1.6-2.2h7.8l1.6 2.2h3v11h-17z"/><circle cx="12" cy="13" r="3.6"/></svg> Caméras';
+    ask.parentNode.insertBefore(nv, ask);
+    // barre resserrée pour laisser la place au bouton (les pastilles à droite ne bougent pas)
+    const POS = { home: [40, 150], menu: [190, 265], hist: [455, 180], set: [635, 180], stat: [815, 150], cam: [965, 175], ask: [1140, 515] };
+    ask.parentNode.querySelectorAll('.nv[data-n]').forEach(e => { const q = POS[e.getAttribute('data-n')]; if (q) { e.style.left = q[0] + 'px'; e.style.width = q[1] + 'px' } });
+    // menu ☰ (toutes les vues) : entrée « 📷 Caméras » en premier
+    const hb = document.getElementById('hamb'), hm = document.getElementById('hmenu');
+    if (hb && hm) hb.addEventListener('click', () => { try {
+      if (hm.style.display !== 'flex' || hm.querySelector('[data-cam]')) return;
+      const ref = hm.querySelector('button'), d = document.createElement('button');
+      d.setAttribute('data-cam', '1'); d.textContent = '📷 Caméras';
+      if (ref) d.style.cssText = ref.style.cssText; d.style.borderColor = '#7fe6ff'; d.style.background = '#0b3a4a';
+      d.addEventListener('click', e => { e.stopPropagation(); hm.style.display = 'none'; open() });
+      hm.insertBefore(d, hm.firstChild);
+    } catch (e) {} });
+
+    const H = () => __card._hass;
+    const ids = () => { const h = H(); if (!h || !h.states) return LIST; if (LIST.length) return LIST.filter(i => h.states[i]); return Object.keys(h.states).filter(i => i.indexOf('camera.') === 0).sort().slice(0, 6); };
+    const name = i => { const h = H(), s = h && h.states && h.states[i]; return (s && s.attributes && s.attributes.friendly_name) || i.replace('camera.', '').replace(/_/g, ' '); };
+    const url = (i, t) => { const h = H(), s = h && h.states && h.states[i], p = s && s.attributes && s.attributes.entity_picture; if (!p) return ''; const u = p + (p.indexOf('?') >= 0 ? '&' : '?') + '_=' + t; return h.hassUrl ? h.hassUrl(u) : u; };
+    const more = i => __card.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: i } }));
+
+    let P = null, timer = 0;
+    function close() { if (P) P.style.display = 'none'; clearInterval(timer); timer = 0; }
+    function refresh() {
+      if (!P || P.style.display === 'none') return;
+      const t = Date.now();
+      P.querySelectorAll('.camC').forEach(c => {
+        const i = c.getAttribute('data-id'), live = c.querySelector('ha-camera-stream');
+        if (live) { try { live.hass = H(); live.stateObj = H().states[i] } catch (e) {} return; }
+        const im = c.querySelector('img'); if (!im || im._busy) return;
+        const u = url(i, t); if (!u) { c.classList.add('off'); return; }
+        im._busy = true; const n = new Image();
+        n.onload = () => { im.src = n.src; im._busy = false; c.classList.remove('off') };
+        n.onerror = () => { im._busy = false; c.classList.add('off') };
+        n.src = u;
+      });
+    }
+    function open() {
+      if (PATH && !LIST.length) { try { W.history.pushState(null, '', PATH); W.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })) } catch (e) {} return; }
+      const st = document.getElementById('stage'); if (!st) return;
+      if (!P) {
+        P = document.createElement('div'); P.id = 'camP';
+        P.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;z-index:2147480000;display:none;padding:0;background:rgba(4,10,24,.96);font-family:Inter,Roboto,sans-serif;color:#eaf6ff;pointer-events:auto';
+        const css = document.createElement('style');
+        css.textContent = '#camP .camH{position:absolute!important;left:30px;right:140px;top:24px;height:50px;display:flex;align-items:center;justify-content:space-between}#camP h2{margin:0;font:800 30px Inter,Roboto,sans-serif;letter-spacing:.12em;color:#7fe6ff}' +
+          '#camP .camB{font:800 17px Inter,Roboto,sans-serif;color:#eaf6ff;background:rgba(20,60,110,.8);border:1px solid rgba(120,200,255,.6);border-radius:12px;padding:10px 18px;cursor:pointer;margin-left:10px}' +
+          '#camP .camG{position:absolute!important;left:30px;right:30px;top:92px;bottom:26px;display:grid;gap:16px}#camP .camC{position:relative;border-radius:16px;overflow:hidden;background:#0b1626;border:1px solid rgba(120,200,255,.35);cursor:pointer;min-height:0;min-width:0}' +
+          '#camP .camC img,#camP .camC ha-camera-stream{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}#camP .camC span{position:absolute;left:12px;bottom:10px;font:800 18px Inter,Roboto,sans-serif;padding:5px 12px;border-radius:10px;background:rgba(0,0,0,.55)}' +
+          '#camP .camC.off:after{content:"Caméra indisponible";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 20px Inter,Roboto,sans-serif;color:#8fa8c8}#camP .camE{font:600 20px Inter,Roboto,sans-serif;color:#9fb8d8;padding:30px}';
+        P.appendChild(css);
+        P.insertAdjacentHTML('beforeend', '<div class="camH"><h2>📷 CAMÉRAS</h2><div>' + (PATH ? '<button class="camB" data-c="path">↗ Tableau caméras</button>' : '') + '<button class="camB" data-c="close">✖ FERMER</button></div></div><div class="camG"></div>');
+        P.addEventListener('click', e => {
+          e.stopPropagation();
+          const b = e.target.closest && e.target.closest('[data-c],.camC'); if (!b) return;
+          const c = b.getAttribute('data-c');
+          if (c === 'close') close();
+          else if (c === 'path') { close(); try { W.history.pushState(null, '', PATH); W.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })) } catch (x) {} }
+          else if (b.classList.contains('camC')) more(b.getAttribute('data-id'));
+        });
+        st.appendChild(P);
+      }
+      const L = ids(), g = P.querySelector('.camG');
+      const cols = L.length <= 1 ? 1 : L.length <= 4 ? 2 : 3, rows = Math.max(1, Math.ceil(L.length / cols));
+      g.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))'; g.style.gridTemplateRows = 'repeat(' + rows + ',minmax(0,1fr))';
+      g.innerHTML = L.length ? '' : '<div class="camE">Aucune caméra trouvée. Choisissez-les dans l’éditeur : Éléments affichés › Caméras.</div>';
+      const liveOK = !!customElements.get('ha-camera-stream');
+      L.forEach(i => {
+        const c = document.createElement('div'); c.className = 'camC'; c.setAttribute('data-id', i);
+        if (liveOK) { const s = document.createElement('ha-camera-stream'); try { s.hass = H(); s.stateObj = H().states[i]; s.muted = true; s.controls = false; s.allowExoPlayer = false } catch (e) {} c.appendChild(s) }
+        else c.appendChild(document.createElement('img'));
+        const n = document.createElement('span'); n.textContent = name(i); c.appendChild(n);
+        g.appendChild(c);
+      });
+      P.style.display = 'block'; refresh(); clearInterval(timer); timer = setInterval(refresh, 2000);
+    }
+    nv.addEventListener('click', e => { e.stopPropagation(); open() });
+  } catch (e) { console.error('caméras', e) }
+})();
 
 }
 };
