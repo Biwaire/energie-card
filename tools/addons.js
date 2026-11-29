@@ -65,14 +65,14 @@ function __calK(u, k, st) {
     const more = i => __card.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: i } }));
 
     let P = null, timer = 0;
-    function close() { if (P) P.style.display = 'none'; clearInterval(timer); timer = 0; }
+    // flux en direct (MJPEG de Home Assistant : marche avec toutes les caméras), sinon image rafraîchie
+    const live = i => { const h = H(), s = h && h.states && h.states[i], tk = s && s.attributes && s.attributes.access_token; if (!tk) return ''; const u = '/api/camera_proxy_stream/' + i + '?token=' + tk; return h.hassUrl ? h.hassUrl(u) : u; };
+    function close() { if (P) { P.style.display = 'none'; P.querySelectorAll('.camC img').forEach(im => { im.onerror = null; im.removeAttribute('src') }); const g = P.querySelector('.camG'); if (g) g.innerHTML = ''; } clearInterval(timer); timer = 0; }
     function refresh() {
       if (!P || P.style.display === 'none') return;
       const t = Date.now();
       P.querySelectorAll('.camC').forEach(c => {
-        const i = c.getAttribute('data-id'), live = c.querySelector('ha-camera-stream');
-        if (live) { try { live.hass = H(); live.stateObj = H().states[i] } catch (e) {} return; }
-        const im = c.querySelector('img'); if (!im || im._busy) return;
+        const i = c.getAttribute('data-id'), im = c.querySelector('img'); if (!im || !im._snap || im._busy) return;
         const u = url(i, t); if (!u) { c.classList.add('off'); return; }
         im._busy = true; const n = new Image();
         n.onload = () => { im.src = n.src; im._busy = false; c.classList.remove('off') };
@@ -90,7 +90,7 @@ function __calK(u, k, st) {
         css.textContent = '#camP .camH{position:absolute!important;left:30px;right:140px;top:24px;height:50px;display:flex;align-items:center;justify-content:space-between}#camP h2{margin:0;font:800 30px Inter,Roboto,sans-serif;letter-spacing:.12em;color:#7fe6ff}' +
           '#camP .camB{font:800 17px Inter,Roboto,sans-serif;color:#eaf6ff;background:rgba(20,60,110,.8);border:1px solid rgba(120,200,255,.6);border-radius:12px;padding:10px 18px;cursor:pointer;margin-left:10px}' +
           '#camP .camG{position:absolute!important;left:30px;right:30px;top:92px;bottom:26px;display:grid;gap:16px}#camP .camC{position:relative;border-radius:16px;overflow:hidden;background:#0b1626;border:1px solid rgba(120,200,255,.35);cursor:pointer;min-height:0;min-width:0}' +
-          '#camP .camC img,#camP .camC ha-camera-stream{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}#camP .camC span{position:absolute;left:12px;bottom:10px;font:800 18px Inter,Roboto,sans-serif;padding:5px 12px;border-radius:10px;background:rgba(0,0,0,.55)}' +
+          '#camP .camC img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}#camP .camC span{position:absolute;left:12px;bottom:10px;font:800 18px Inter,Roboto,sans-serif;padding:5px 12px;border-radius:10px;background:rgba(0,0,0,.55)}' +
           '#camP .camC.off:after{content:"Caméra indisponible";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 20px Inter,Roboto,sans-serif;color:#8fa8c8}#camP .camE{font:600 20px Inter,Roboto,sans-serif;color:#9fb8d8;padding:30px}';
         P.appendChild(css);
         P.insertAdjacentHTML('beforeend', '<div class="camH"><h2>📷 CAMÉRAS</h2><div>' + (PATH ? '<button class="camB" data-c="path">↗ Tableau caméras</button>' : '') + '<button class="camB" data-c="close">✖ FERMER</button></div></div><div class="camG"></div>');
@@ -108,11 +108,13 @@ function __calK(u, k, st) {
       const cols = L.length <= 1 ? 1 : L.length <= 4 ? 2 : 3, rows = Math.max(1, Math.ceil(L.length / cols));
       g.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))'; g.style.gridTemplateRows = 'repeat(' + rows + ',minmax(0,1fr))';
       g.innerHTML = L.length ? '' : '<div class="camE">Aucune caméra trouvée. Choisissez-les dans l’éditeur : Éléments affichés › Caméras.</div>';
-      const liveOK = !!customElements.get('ha-camera-stream');
       L.forEach(i => {
         const c = document.createElement('div'); c.className = 'camC'; c.setAttribute('data-id', i);
-        if (liveOK) { const s = document.createElement('ha-camera-stream'); try { s.hass = H(); s.stateObj = H().states[i]; s.muted = true; s.controls = false; s.allowExoPlayer = false } catch (e) {} c.appendChild(s) }
-        else c.appendChild(document.createElement('img'));
+        const im = document.createElement('img'), u = live(i);
+        im.onload = () => c.classList.remove('off');
+        im.onerror = () => { im.onerror = null; im._snap = true; im._busy = false; refresh(); };
+        if (u) im.src = u; else im._snap = true;
+        c.appendChild(im);
         const n = document.createElement('span'); n.textContent = name(i); c.appendChild(n);
         g.appendChild(c);
       });
