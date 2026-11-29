@@ -23,7 +23,7 @@ const LABELS = {
   btn5: 'Bouton 5',
   btn6: 'Bouton 6',
   portail: 'Portail', garage: 'Porte de garage', portail_entity: 'Entité du portail', garage_entity: 'Entité de la porte de garage',
-  buttons: 'Boutons personnalisés', name: 'Nom', entity: 'Entité', icon: 'Icône', power: 'Consommation (optionnel)', volets: 'Volets', chauffage: 'Chauffage', scenarios: 'Scénarios',
+  buttons: 'Boutons personnalisés', name: 'Nom', entity: 'Entité', icon: 'Icône', power: 'Consommation (optionnel)', volets: 'Volets', cameras: 'Caméras', cameras_path: 'Ou lien vers un tableau de bord', auto_sign: 'Sens charge/décharge automatique', chauffage: 'Chauffage', scenarios: 'Scénarios',
   voiture: 'Voiture électrique', ballon: 'Ballon d’eau chaude', rappels: 'Rappels 🔔', chauffeeau: 'Tuile chauffe-eau', watt: 'Assistant Watt 👷',
   tarif_hp: 'Prix heures pleines (€/kWh)', tarif_hc: 'Prix heures creuses (€/kWh)', hc_text: 'Heures creuses',
   pv_max: 'Puissance crête des panneaux (W)', kwh_pack: 'Capacité d’un pack (kWh)', packs_text: 'Packs par batterie',
@@ -40,6 +40,9 @@ const HELPERS = {
   fit_screen: 'La carte entière reste visible sans défiler',
   agent: 'Vide = assistant par défaut de Home Assistant',
   level: 'Laissez toutes les batteries vides pour la détection automatique. Style Tuyaux : le numéro de la batterie = son emplacement dans la salle (1 à gauche … 4 à droite), les cases vides restent vides.',
+  cameras: 'Caméras à afficher avec le bouton 📷 (vide = toutes, 6 maximum)',
+  cameras_path: 'Ex. /dashboard-cameras/0 : utilisé si aucune caméra n’est choisie, sinon bouton dans la vue',
+  auto_sign: 'La carte corrige seule les flèches à l’envers (batteries sans « inversée » cochée)',
   power_in: 'Batteries avec deux capteurs (Zendure : output_pack_power / pack_input_power). Remplace la case du dessus.',
 };
 const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i, icon: 'mdi:battery-high', schema: [
@@ -66,11 +69,13 @@ const SCHEMA = [
       { value: 'zendure', label: 'Zendure' }, { value: 'none', label: 'Batteries (sans marque)' }] } } },
     bat(1), bat(2), bat(3), bat(4),
     { type: 'grid', name: '', schema: [{ name: 'packs_text', selector: { text: {} } }, { name: 'kwh_pack', selector: NUM(0.01, 'kWh') }] },
-    { name: 'invert_bat', selector: { boolean: {} } }] },
+    { type: 'grid', name: '', schema: [{ name: 'invert_bat', selector: { boolean: {} } }, { name: 'auto_sign', selector: { boolean: {} } }] }] },
   { type: 'expandable', name: 'modules', title: 'Éléments affichés', icon: 'mdi:view-dashboard-edit', schema: [
-    { type: 'grid', name: '', schema: ['voiture', 'ballon', 'chauffeeau', 'chauffage', 'scenarios', 'volets', 'portail', 'garage', 'rappels', 'watt']
+    { type: 'grid', name: '', schema: ['voiture', 'ballon', 'chauffeeau', 'chauffage', 'scenarios', 'volets', 'portail', 'garage', 'rappels', 'watt', 'cameras']
       .map(n => ({ name: n, selector: { boolean: {} } })) }] },
   { type: 'grid', name: '', schema: [{ name: 'portail_entity', selector: ENT('cover') }, { name: 'garage_entity', selector: ENT('cover') }] },
+  { type: 'expandable', name: '', flatten: true, title: 'Caméras', icon: 'mdi:cctv', schema: [
+    { name: 'cameras', selector: { entity: { domain: 'camera', multiple: true } } }, { name: 'cameras_path', selector: { text: {} } }] },
   { type: 'expandable', name: '', flatten: true, title: 'Boutons personnalisés (6 maximum)', icon: 'mdi:gesture-tap-button', schema: [1, 2, 3, 4, 5, 6].map(i => ({
     type: 'expandable', name: 'btn' + i, title: 'Bouton ' + i, schema: [
       { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
@@ -92,7 +97,7 @@ const SCHEMA = [
     { name: 'agent', selector: { conversation_agent: {} } },
     { type: 'grid', name: '', schema: [{ name: 'aspect_ratio', selector: { text: {} } }, { name: 'height', selector: { text: {} } }] }] },
 ];
-const MOD_DEFAULTS = { portail: false, garage: false, volets: false, chauffage: true, scenarios: true, voiture: true, ballon: true, rappels: false, chauffeeau: true, watt: true };
+const MOD_DEFAULTS = { portail: false, garage: false, volets: false, chauffage: true, scenarios: true, voiture: true, ballon: true, rappels: false, chauffeeau: true, watt: true, cameras: false };
 
 /* config ⇄ données du formulaire */
 function toForm(c) {
@@ -102,6 +107,7 @@ function toForm(c) {
   d.fit_screen = c.fit_screen !== false;
   d.fullscreen_button = c.fullscreen_button !== false;
   d.swipe = c.swipe !== false;
+  d.auto_sign = c.auto_sign !== false;
   d.modules = Object.assign({}, MOD_DEFAULTS, c.modules || {});
   (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); });
   delete d.batteries;
@@ -140,7 +146,8 @@ function fromForm(d, type) {
     }
     if (k === 'style') { if (d[k] === 'classic' || d[k] === 'tuyaux') c.style = d[k]; return; }
     if (k === 'brand') { if (d[k] && d[k] !== 'auto') c.brand = d[k]; return; }
-    if (k === 'fit_screen' || k === 'fullscreen_button' || k === 'swipe') { if (d[k] === false) c[k] = false; return; }
+    if (k === 'cameras') { const v = (Array.isArray(d[k]) ? d[k] : [d[k]]).filter(Boolean); if (v.length) c.cameras = v; return; }
+    if (k === 'fit_screen' || k === 'fullscreen_button' || k === 'swipe' || k === 'auto_sign') { if (d[k] === false) c[k] = false; return; }
     if (k !== 'type') c[k] = d[k];
   });
   // on garde la position de chaque batterie (Batterie 2 et 3 seules → emplacements 2 et 3)
