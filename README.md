@@ -80,7 +80,7 @@ Si un capteur est mal détecté, ouvrez la carte en modification : l'**éditeur 
 | Capteurs principaux | solaire, réseau, borne voiture, niveau et autonomie voiture, ballon ECS |
 | Météo, température, prévisions | entité météo, température de la maison, Solcast aujourd'hui / demain |
 | Batteries | jusqu'à 4 batteries : nom, niveau, puissance, température, **capacité (kWh)**, réglages mini / maxi ; marque affichée (automatique, Isypower, Izypower, Zendure ou sans marque) |
-| Éléments affichés | voiture, ballon, chauffage, volets, portail, garage, rappels, Watt… |
+| Éléments affichés | voiture, ballon, chauffage, volets, portail, garage, rappels, Watt, **caméras**… |
 | Tarifs et heures creuses | prix HP / HC, plages d'heures creuses |
 | Tuile chauffe-eau | sondes haute / basse, grande chauffe, désinfection |
 | Avancé | puissance crête, capacité voiture, assistant de conversation pour Watt, adaptation à la hauteur de l'écran, bouton plein écran, taille de la carte |
@@ -127,6 +127,7 @@ brand: isypower           # marque affichée : isypower, izypower, zendure, none
 packs: [1, 1]             # packs par batterie
 kwh_pack: 2.1             # capacité d'un pack (kWh), pour les batteries sans « capacity » (défaut : 2,1 = Titan seul)
 invert_bat: false
+auto_sign: true           # sens charge/décharge corrigé tout seul (false = désactivé)
 modules:                  # valeurs par défaut ci-dessous
   voiture: true
   ballon: true
@@ -138,6 +139,11 @@ modules:                  # valeurs par défaut ci-dessous
   garage: false
   rappels: false
   watt: true
+  cameras: false          # bouton 📷 Caméras
+cameras:                  # caméras à afficher (vide = toutes, 6 maximum)
+  - camera.entree
+  - camera.jardin
+cameras_path: /dashboard-cameras/0   # ou : lien vers un autre tableau de bord
 portail_entity: cover.mon_portail          # entité du portail (sinon reconnue par son nom « portail » / « gate »)
 garage_entity: cover.ma_porte_de_garage    # entité de la porte de garage (sinon reconnue par son nom « garage »)
 buttons:                  # boutons personnalisés (6 maximum)
@@ -211,8 +217,9 @@ Vos réglages enregistrés dans le navigateur (thème, rappels, seuils, Watt) so
 
 - **La carte n'apparaît pas / « Custom element doesn't exist »** : videz le cache du navigateur (Ctrl + F5). Dans l'application mobile : Paramètres › Compagnon › Débogage › Réinitialiser le cache du frontend.
 - **Une batterie affiche « -- »** : vérifiez ses capteurs dans la rubrique Batteries. Le bouton **Statut** de la vue Réacteur liste les capteurs hors ligne.
+- **L'échelle du compteur solaire revient à 4 kW** : indiquez la **Puissance crête des panneaux** (rubrique Avancé) : elle devient l'échelle par défaut sur tous vos appareils. Le bouton ⚙ du compteur change l'échelle sur l'appareil utilisé.
 - **L'historique 7 / 30 jours est vide** : vos capteurs de puissance doivent avoir des statistiques long terme (`state_class: measurement`).
-- **Charge et décharge sont inversées** : cochez « Charge/décharge inversée » pour la batterie concernée.
+- **Charge et décharge sont inversées** : la carte corrige le sens toute seule après quelques minutes de charge ou de décharge (« Sens charge/décharge automatique », actif par défaut). Si besoin, cochez « Charge/décharge inversée » pour la batterie concernée : ce réglage est alors prioritaire.
 - **Zendure : la puissance batterie est fausse** : beaucoup d'appareils Zendure donnent deux capteurs, un pour la charge (`output_pack_power`) et un pour la décharge (`pack_input_power`). Renseignez-les dans « Puissance entrée » et « Puissance sortie » de la batterie (la carte les détecte normalement toute seule).
 - **Le processeur travaille beaucoup quand la carte est affichée** : c'est normal, ce sont les animations (réacteur, flux, halos lumineux), comme avec la version HTML d'origine. Les animations sont limitées à 60 images/s (même sur les écrans 120/144/180 Hz), et la carte se met en pause toute seule dès qu'elle n'est plus visible (autre onglet, autre page, fenêtre réduite) : le processeur retombe alors presque à zéro.
 
@@ -224,6 +231,17 @@ Ajoutez jusqu'à **6 boutons** pour piloter ce que vous voulez depuis le tableau
 - **Un appui long** ouvre la fenêtre détail de Home Assistant (historique, réglages).
 - Le bouton s'allume en **vert** quand l'appareil est en marche et affiche sa consommation si la prise la fournit (ou si vous indiquez un capteur de consommation).
 - Les boutons se rangent dans le panneau **Maison · commandes**, à droite des tuiles (chauffage, chauffe-eau…). Avec 1 ou 2 boutons, chacun devient une vraie tuile (grande icône, nom, état ou consommation) ; à partir de 3, ils se rangent sur deux rangées. S'il n'y a pas la place pour tous, des flèches ‹ › permettent de les faire défiler (ou glissez du doigt). Style Tuyaux : dans le panneau **Batteries · entrée / sortie**.
+
+## Caméras 📷
+
+Activez **Caméras** dans « Éléments affichés ». Un bouton **📷 Caméras** apparaît dans la barre du bas (vue Réacteur) et en tête du menu ☰ (toutes les vues).
+
+- **Caméras à afficher** : choisissez vos entités `camera.…` (vide = toutes les caméras, 6 maximum). Le bouton ouvre une vue avec leurs images en direct ; un appui sur une caméra ouvre sa fenêtre Home Assistant en grand.
+- **Ou lien vers un tableau de bord** : indiquez un chemin (ex. `/dashboard-cameras/0`). Sans caméra choisie, le bouton y mène directement ; avec des caméras choisies, un bouton « ↗ Tableau caméras » apparaît dans la vue.
+
+## Sens charge/décharge automatique
+
+Pour chaque batterie à un seul capteur de puissance, la carte compare le niveau % et la puissance : si le % monte alors que la puissance indique une décharge (ou l'inverse) plusieurs fois de suite, elle inverse le sens et s'en souvient. Il faut que la batterie charge ou décharge quelques minutes la première fois. Les cases « Charge/décharge inversée » et « Toutes les batteries inversées » restent prioritaires ; l'option se coupe dans la rubrique Batteries (`auto_sign: false`).
 
 ## Portail et porte de garage
 
