@@ -1,10 +1,7 @@
 {
-  "name": "energie-card",
-  "version": "1.7.2",
-  "description": "Tableau de bord énergie « réacteur » pour Home Assistant : solaire, réseau, batteries Izypower Titan, voiture, ballon ECS.",
-  "private": true,
+  "name": "tazzdel-outdoor-card",
+  "version": "1.8.4",
+  "description": "Vue extérieure animée de tazzdel en carte Lovelace Home Assistant (marque réglable).",
   "type": "module",
-  "repository": "Biwaire/energie-card",
-  "scripts": { "build": "node tools/build.mjs" },
-  "author": "Biwaire (adaptation Izypower) — d'après tazzdel/ha-energie-dashboard-v2"
+  "scripts": { "build": "node tools/build.mjs" }
 }
