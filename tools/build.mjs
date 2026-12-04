@@ -318,6 +318,33 @@ layout()}catch(e){console.error('tuiles',e)}})();`, 'tuyaux : tuiles commandes')
   patch("let t,c;if(f.emptyBeforeSun){t='⚠ VIDES VERS '", "let t,c;if(f.stock<0.3){t='🔋 RÉSERVE ATTEINTE';c='#ffb13b'}else if(f.emptyBeforeSun){t='⚠ VIDES VERS '", 'réserve : bloc batteries');
   patch("var au='--';if(f){if(f.empty){", "var au='--';if(f){if(f.stock<0.3)au='réserve';else if(f.empty){", 'réserve : autonomie');
   patch("var du=st.kwh*1000/hs;r.push(['Autonomie des batteries',", "var du=st.kwh*1000/hs;if(st.kwh<0.3)r.push(['Autonomie des batteries','Les batteries ont atteint leur réserve (mini '+MIN_PCT+' %) : le réseau prend le relais.']);else r.push(['Autonomie des batteries',", 'réserve : astuces');
+  // notifications téléphone : choix par catégorie + plage « Ne pas déranger » (panneau 🧠 ou YAML notifications:)
+  patch("var nLast={};function notify(key,title,msg){var A=API(),o=A.B&&A.B.opt;if(!o||!o.notify)return;var now=Date.now();",
+    "var nLast={};var __NFC=[['seuil','⚡ Dépassement seuil'],['batterie','🌡 Batterie maison'],['surplus','☀️ Surplus solaire'],['voiture','🚗 Voiture'],['gaspillage','🕵 Gaspillage']];" +
+    "function __nfY(){return (__C&&__C.notifications)||{}}function __nfO(){var A=API();return (A.B&&A.B.opt)||{}}" +
+    "function __nfCat(k,m){return k==='full'?'surplus':k==='ev'?'voiture':k==='waste'?'gaspillage':/CHAUD/i.test(m||'')?'batterie':'seuil'}" +
+    "function __nfOn(c){var y=__nfY();if(y[c]!=null)return y[c]!==false;return (__nfO().nf||{})[c]!==false}" +
+    "function __nfSil(){var y=__nfY();if(y.silence!=null)return y.silence===false?'':String(y.silence);var o=__nfO();return o.ndnd?(o.ndndF||'22:00')+'-'+(o.ndndT||'07:30'):''}" +
+    "function __nfCrit(){var y=__nfY();if(y.silence_critique!=null)return y.silence_critique!==false;return __nfO().ndndC!==false}" +
+    "function __nfMin(t){var m=/(\\d{1,2})[:hH](\\d{2})?/.exec(t||'');return m?(+m[1])*60+(+(m[2]||0)):null}" +
+    "function __nfQuiet(){var s=__nfSil();if(!s)return false;var d=new Date(),n=d.getHours()*60+d.getMinutes();return s.split(/[,;]/).some(function(r){var p=r.split('-'),a=__nfMin(p[0]),b=__nfMin(p[1]);if(a==null||b==null)return false;return a<=b?(n>=a&&n<b):(n>=a||n<b)})}" +
+    "function __nfOK(key,msg){if(!__nfOn(__nfCat(key,msg)))return false;if(__nfQuiet()&&!(key.indexOf('al')===0&&__nfCrit()))return false;return true}" +
+    "function notify(key,title,msg){var A=API(),o=A.B&&A.B.opt;if(!o||!o.notify)return;if(!__nfOK(key,msg))return;var now=Date.now();", 'tuyaux : notifications filtrées');
+  // voiture : une seule notification à la fin de chaque charge ; batteries pleines : une fois, puis plus tant qu'elles ne sont pas redescendues
+  patch("if(mean>=mx-1)notify('full',", "if(mean<mx-5)__nfFull=0;if(mean>=mx-1&&!__nfFull&&(__nfFull=1))notify('full',", 'tuyaux : batteries pleines une fois');
+  patch(" if(D.evSoc>=80&&D.ev<300)notify('ev','🚗 Voiture chargée','Batterie voiture à '+Math.round(D.evSoc)+' %.');",
+    " if(D.ev>=300)__nfEv=1;else if(__nfEv){__nfEv=0;if(D.evSoc>=80)notify('ev','🚗 Voiture chargée','Fin de charge : batterie voiture à '+Math.round(D.evSoc)+' %.')}", 'tuyaux : voiture une fois');
+  patch("setInterval(function(){try{var A=API();if(!A.alerts)return;A.alerts().forEach(function(a){if(a.l>1)notify(",
+    "var __nfFull=0,__nfEv=0;setInterval(function(){try{var A=API();if(!A.alerts)return;A.alerts().forEach(function(a){if(a.l>1)notify(", 'tuyaux : états notifications');
+  // panneau 🧠 : cases par catégorie et « Ne pas déranger »
+  patch(" <button class=\"btn\" id=\"bnNt\" style=\"margin-left:8px\">Tester</button></div>'",
+    " <button class=\"btn\" id=\"bnNt\" style=\"margin-left:8px\">Tester</button></div>'" +
+    "\n +'<div id=\"bnNf\" style=\"margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px\">'+__NFC.map(function(c){var y=__nfY()[c[0]]!=null;return '<label'+(y?' title=\"Réglé dans le YAML de la carte\" style=\"opacity:.6\"':'')+'><input type=\"checkbox\" data-nf=\"'+c[0]+'\"'+(__nfOn(c[0])?' checked':'')+(y?' disabled':'')+'> '+c[1]+'</label>'}).join('')+'</div>'" +
+    "\n +(function(){var o=__nfO(),y=__nfY().silence!=null,yc=__nfY().silence_critique!=null;return '<div style=\"margin-top:6px;font-size:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px'+(y?';opacity:.6\" title=\"Réglé dans le YAML de la carte':'')+'\"><label><input type=\"checkbox\" id=\"bnDn\"'+(o.ndnd?' checked':'')+(y?' disabled':'')+'> 🌙 Ne pas déranger de</label><input type=\"time\" id=\"bnDf\" value=\"'+(o.ndndF||'22:00')+'\"'+(y?' disabled':'')+'> à <input type=\"time\" id=\"bnDt\" value=\"'+(o.ndndT||'07:30')+'\"'+(y?' disabled':'')+'><label'+(yc?' style=\"opacity:.6\"':'')+'><input type=\"checkbox\" id=\"bnDc\"'+(__nfCrit()?' checked':'')+(yc?' disabled':'')+'> sauf alertes critiques</label></div>'})()", 'tuyaux : panneau notifications');
+  patch(" P.querySelector('#bnNs').onchange=function(){if(o.notify){o.notify=this.value;A.save()}};",
+    " P.querySelector('#bnNs').onchange=function(){if(o.notify){o.notify=this.value;A.save()}};" +
+    "\n P.querySelectorAll('#bnNf [data-nf]').forEach(function(c){c.onchange=function(){o.nf=o.nf||{};o.nf[c.dataset.nf]=c.checked;A.save()}});" +
+    "\n ['#bnDn','#bnDf','#bnDt','#bnDc'].forEach(function(q){var e=P.querySelector(q);if(e)e.onchange=function(){o.ndnd=P.querySelector('#bnDn').checked;o.ndndF=P.querySelector('#bnDf').value||'22:00';o.ndndT=P.querySelector('#bnDt').value||'07:30';o.ndndC=P.querySelector('#bnDc').checked;A.save()}});", 'tuyaux : panneau notifications (actions)');
   // son bouton plein écran : remplacé par celui de la carte (⛶ déplaçable)
   patch("if(!st||document.getElementById('fsb'))return;", "return;", 'tuyaux : plein écran');
   code = code.split("vr.textContent='VERSION_TAG'").join("vr.textContent='tuyaux'").replace(/vr\.textContent='Énergie Réacteur · v\d+'/g,"vr.textContent='tuyaux'");
