@@ -28,7 +28,7 @@ Ce style garde le moteur de détection « toutes marques » de tazzdel (Zendure,
 - **Maison · commandes** : portail, garage, volets, chauffage et chauffe-eau selon « Éléments affichés ».
 - **Plusieurs plages d'heures creuses** prises en compte partout (coûts, bandeau, conseils).
 - Nouveautés de tazzdel : ouvriers et Watt qui réagissent, teinte jour/nuit, alerte rouge en cas de surcharge, et le **Cerveau de Watt** (bouton 🧠 : il apprend les habitudes de la maison heure par heure, score du jour, meilleur créneau, voix et sirène en option).
-- Barre de boutons sous la salle : 🧠 Cerveau de Watt (historique 7 jours, prévision de la nuit, chasse au gaspillage, rapport du soir, notifications), 🎬 Cinéma, ⚡ Zap, ❓ visite guidée, 🏆 trophées, 🎨 thèmes (Nuit rouge, Matrix, Tron, Or), 🎤 commande vocale ; voiture dans le hangar, mode tablette murale.
+- Barre de boutons sous la salle : 🧠 Cerveau de Watt (historique 7 jours, prévision de la nuit, chasse au gaspillage, rapport du soir, notifications par catégorie avec « Ne pas déranger »), 🎬 Cinéma, ⚡ Zap, ❓ visite guidée, 🏆 trophées, 🎨 thèmes (Nuit rouge, Matrix, Tron, Or), 🎤 commande vocale ; voiture dans le hangar, mode tablette murale.
 
 ---
 
@@ -238,6 +238,28 @@ Activez **Caméras** dans « Éléments affichés ». Un bouton **📷 Caméras*
 
 - **Caméras à afficher** : choisissez vos entités `camera.…` (vide = toutes les caméras, 6 maximum). Le bouton ouvre une vue avec leurs images en direct ; un appui sur une caméra ouvre sa fenêtre Home Assistant en grand.
 - **Ou lien vers un tableau de bord** : indiquez un chemin (ex. `/dashboard-cameras/0`). Sans caméra choisie, le bouton y mène directement ; avec des caméras choisies, un bouton « ↗ Tableau caméras » apparaît dans la vue.
+
+## Notifications téléphone 📲 (style Tuyaux)
+
+Dans le 🧠 Cerveau de Watt, cochez **Notifications téléphone** et indiquez votre service (ex. `notify.mobile_app_monphone`), puis choisissez :
+
+- **Les catégories** à recevoir : ⚡ Dépassement seuil, 🌡 Batterie maison (trop chaude), ☀️ Surplus solaire (batteries pleines), 🚗 Voiture, 🕵 Gaspillage.
+- **🌙 Ne pas déranger** : aucune notification entre deux heures (22:00 à 07:30 par défaut). Avec **sauf alertes critiques** coché, une surcharge réseau ou une batterie trop chaude passe quand même.
+
+La voiture n'envoie qu'**une seule** notification à la fin de chaque charge, et « batteries pleines » une seule fois tant qu'elles ne sont pas redescendues.
+
+Les mêmes réglages existent en YAML. Ils sont alors partagés par tous vos appareils et prennent le pas sur le panneau :
+
+```yaml
+notifications:
+  seuil: true          # dépassement du seuil réseau
+  batterie: true       # batterie maison trop chaude
+  surplus: true        # batteries pleines
+  voiture: false       # fin de charge de la voiture
+  gaspillage: true     # conso inexpliquée
+  silence: "22:00-07:30"   # plusieurs plages possibles : "22:00-07:30, 13:00-14:00"
+  silence_critique: true   # laisser passer surcharge et batterie chaude pendant le silence
+```
 
 ## Sens charge/décharge automatique
 
