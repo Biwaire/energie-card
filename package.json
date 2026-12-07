@@ -6,5 +6,6 @@
   "type": "module",
   "repository": "Biwaire/energie-card",
   "scripts": { "build": "node tools/build.mjs" },
+  "license": "CC-BY-NC-SA-4.0",
   "author": "Biwaire (adaptation Izypower) — d'après tazzdel/ha-energie-dashboard-v2"
 }
