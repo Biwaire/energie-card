@@ -300,9 +300,23 @@ En **MANUEL** (orange), ces automatisations ne se déclenchent plus ; en **AUTO*
 - Photo de fond de la vue Réacteur : **tazzdel**, diffusée avec son accord.
 - Style **Tuyaux** (salle aux tuyaux bleus, détection toutes marques) : **tazzdel**, intégré à la carte avec son accord.
 - Adaptation aux batteries **Izypower Titan** et version carte : **Biwaire**, avec l'accord écrit de l'auteur original.
-- Licence MIT, au nom des deux auteurs, choisie avec l'accord de tazzdel.
 - Compatibilité Zendure vérifiée par tazzdel sur son installation.
 - Aucune affiliation avec Isypower (Izypower), Zendure ou Home Assistant.
+
+## Licence
+
+© 2026 **tazzdel** et **Biwaire** · [CC BY-NC-SA 4.0](LICENSE) (code, images et textes)
+
+- ✅ **Utiliser, modifier et repartager** gratuitement.
+- ✍️ **Citer tazzdel et Biwaire**, avec un lien vers ce dépôt, et **indiquer ce que vous avez modifié**.
+- 🔁 Une version modifiée doit rester sous **la même licence** (CC BY-NC-SA 4.0).
+- 🚫 **Pas de revente** ni d'usage commercial, sous aucune forme.
+- Projet communautaire gratuit et sans but lucratif, fait sur notre temps libre.
+- Aucune garantie : fourni tel quel, chacun l'utilise sous sa propre responsabilité.
+
+## Assistance
+
+Seule la **version officielle** de ce dépôt est suivie. Si vous avez modifié le code, vérifiez d'abord que le problème existe aussi avec la version officielle non modifiée avant de le signaler : les versions modifiées par d'autres ne sont pas prises en charge.
 
 ## Pour les contributeurs
 
@@ -321,4 +335,4 @@ Committez `src/` **et** `dist/`. Ensuite, publiez une *release* GitHub (ex. `v1.
 
 ---
 
-*English: a single-card energy dashboard for Home Assistant (solar, grid, Izypower Titan batteries, EV, water heater, Solcast). Install through Settings › Marketplace › Add from link (Home Assistant 2026.11+) or as a HACS custom "Dashboard" repository, add `type: custom:energie-card`, and set sensors in the visual editor (auto-detected by default). UI is in French.*
+*English: a single-card energy dashboard for Home Assistant (solar, grid, Izypower Titan batteries, EV, water heater, Solcast). Licensed under CC BY-NC-SA 4.0 (no resale). Install through Settings › Marketplace › Add from link (Home Assistant 2026.11+) or as a HACS custom "Dashboard" repository, add `type: custom:energie-card`, and set sensors in the visual editor (auto-detected by default). UI is in French.*
