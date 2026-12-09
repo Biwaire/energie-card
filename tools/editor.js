@@ -79,7 +79,7 @@ const SCHEMA = [
   { type: 'expandable', name: '', flatten: true, title: 'Boutons personnalisés (6 maximum)', icon: 'mdi:gesture-tap-button', schema: [1, 2, 3, 4, 5, 6].map(i => ({
     type: 'expandable', name: 'btn' + i, title: 'Bouton ' + i, schema: [
       { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
-      { name: 'entity', selector: { entity: { domain: ['switch', 'light', 'cover', 'fan', 'script', 'scene', 'button', 'input_boolean', 'input_button', 'lock', 'media_player', 'climate'] } } },
+      { name: 'entity', selector: { entity: { domain: ['switch', 'light', 'cover', 'fan', 'script', 'scene', 'button', 'input_boolean', 'input_button', 'lock', 'media_player', 'climate', 'sensor', 'binary_sensor', 'counter', 'input_number', 'number'] } } },
       { name: 'power', selector: SENSOR }] })) },
   { type: 'expandable', name: '', flatten: true, title: 'Tarifs et heures creuses', icon: 'mdi:currency-eur', schema: [
     { type: 'grid', name: '', schema: [{ name: 'tarif_hp', selector: NUM(0.0001, '€/kWh') }, { name: 'tarif_hc', selector: NUM(0.0001, '€/kWh') }] },

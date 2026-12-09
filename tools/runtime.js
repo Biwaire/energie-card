@@ -349,13 +349,19 @@ class EnergieCard extends HTMLElement {
   }
 
   /* boutons personnalisés (option buttons:) : prises Shelly, lumières, volets, scripts, scènes…
-     appui = basculer, appui long = fenêtre détail de Home Assistant */
+     appui = basculer, appui long = fenêtre détail de Home Assistant
+     capteur (sensor.…, ex. gaz, eau, température) : affiche sa valeur avec son unité, un appui ouvre la fenêtre détail */
   _buttons(zh, root, run) {
     const list = (Array.isArray(this._config.buttons) ? this._config.buttons : []).filter(b => b && b.entity).slice(0, 8);
     if (!list.length) return;
     const card = this, D = document;
     const DEF = { switch: 'mdi:power-socket-eu', light: 'mdi:lightbulb', cover: 'mdi:window-shutter', fan: 'mdi:fan', script: 'mdi:script-text-play',
-      scene: 'mdi:palette', button: 'mdi:gesture-tap-button', input_boolean: 'mdi:toggle-switch', climate: 'mdi:thermostat', media_player: 'mdi:television' };
+      scene: 'mdi:palette', button: 'mdi:gesture-tap-button', input_boolean: 'mdi:toggle-switch', climate: 'mdi:thermostat', media_player: 'mdi:television',
+      sensor: 'mdi:gauge', binary_sensor: 'mdi:checkbox-blank-circle-outline' };
+    // icône d'un capteur d'après son type (gaz, eau, énergie…)
+    const DC = { gas: 'mdi:fire', water: 'mdi:water', energy: 'mdi:lightning-bolt', power: 'mdi:flash', temperature: 'mdi:thermometer', humidity: 'mdi:water-percent',
+      volume: 'mdi:water', volume_storage: 'mdi:water', monetary: 'mdi:currency-eur', battery: 'mdi:battery', illuminance: 'mdi:brightness-5', carbon_dioxide: 'mdi:molecule-co2' };
+    const READ = d => d === 'sensor' || d === 'binary_sensor' || d === 'counter' || d === 'input_number' || d === 'number';   // à lire, pas à basculer
     // les boutons se rangent dans le panneau « Maison · commandes », à droite des tuiles (chauffage, chauffe-eau…)
     const pc = root.getElementById('pCt');
     const bar = D.createElement('div'); bar.id = 'btnbar';
@@ -430,7 +436,8 @@ class EnergieCard extends HTMLElement {
     const items = list.map(cfg => {
       const b = D.createElement('button'); b.type = 'button';
       b.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;border-radius:14px;cursor:pointer;font:700 15px Inter,Roboto,sans-serif;white-space:nowrap;overflow:hidden;transition:all .25s';
-      const dom = cfg.entity.split('.')[0], ic = cfg.icon || DEF[dom] || 'mdi:power';
+      const dom = cfg.entity.split('.')[0], st0 = card._hass && card._hass.states[cfg.entity], dc = st0 && st0.attributes && st0.attributes.device_class;
+      const ic = cfg.icon || (dom === 'sensor' && DC[dc]) || DEF[dom] || 'mdi:power';
       const icEl = /^mdi:/.test(ic) && customElements.get('ha-icon') ? Object.assign(D.createElement('ha-icon'), { icon: ic }) : Object.assign(D.createElement('span'), { textContent: /^mdi:/.test(ic) ? '⏻' : ic });
       icEl.style.cssText = '--mdc-icon-size:20px;font-size:18px;line-height:1;display:flex';
       const tx = D.createElement('span'), pw = D.createElement('span'); tx.style.cssText = 'overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left'; pw.style.cssText = 'font-weight:600;font-size:12px;opacity:.8';
@@ -441,6 +448,7 @@ class EnergieCard extends HTMLElement {
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => clearTimeout(lpT)));
       b.addEventListener('click', e => {
         e.stopPropagation(); if (lp || !card._hass) return;
+        if (READ(dom)) { more(); return; }                            // capteur : un appui ouvre la fenêtre détail
         const [d2, svc] = dom === 'script' ? ['script', 'turn_on'] : dom === 'scene' ? ['scene', 'turn_on'] : dom === 'button' || dom === 'input_button' ? [dom, 'press']
           : dom === 'cover' ? ['cover', 'toggle'] : dom === 'lock' ? ['lock', (card._hass.states[cfg.entity] || {}).state === 'locked' ? 'unlock' : 'lock'] : ['homeassistant', 'toggle'];
         card._hass.callService(d2, svc, { entity_id: cfg.entity });
@@ -449,10 +457,28 @@ class EnergieCard extends HTMLElement {
       return { b, tx, pw, cfg, dom, ic: icEl };
     });
     const fmt = w => Math.abs(w) >= 1000 ? (w / 1000).toFixed(1).replace('.', ',') + ' kW' : Math.round(w) + ' W';
+    // valeur d'un capteur avec son unité, au format de Home Assistant si possible (ex. « 1,25 m³ », « 350 L »)
+    const val = (H, s) => {
+      try { if (H.formatEntityState) return H.formatEntityState(s); } catch (e) {}
+      const v = parseFloat(s.state), u = (s.attributes && s.attributes.unit_of_measurement) || '';
+      if (!isFinite(v)) return s.state;
+      const d = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
+      return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString().replace('.', ',') + (u ? ' ' + u : '');
+    };
     const paint = () => {
       const H = card._hass; if (!H) return;
       items.forEach(it => {
         const s = H.states[it.cfg.entity], st = s ? s.state : 'unavailable', na = st === 'unavailable' || st === 'unknown';
+        if (READ(it.dom) && it.dom !== 'binary_sensor') {               // capteur : valeur toujours affichée, bouton neutre bleu
+          const col = na ? '#7d8da3' : '#7fd8ff';
+          it.b.style.color = col; it.b.style.border = '1.5px solid ' + (na ? 'rgba(150,175,200,.35)' : 'rgba(127,216,255,.55)');
+          it.b.style.background = 'rgba(8,24,44,.85)'; it.b.style.boxShadow = 'none';
+          it.tx.textContent = it.cfg.name || (s && s.attributes.friendly_name) || it.cfg.entity;
+          it.pw.textContent = na ? 'indisponible' : val(H, s);
+          it.pw.style.opacity = '1'; it.pw.style.color = '#eaf6ff';
+          it.b.title = (it.cfg.name || it.cfg.entity) + ' : ' + (na ? 'indisponible' : val(H, s)) + ' · appui = détails';
+          return;
+        }
         const on = ['on', 'open', 'opening', 'playing', 'unlocked', 'heat', 'cool', 'auto'].includes(st);
         const col = na ? '#7d8da3' : on ? '#2dff8a' : '#9fb3c8';
         it.b.style.color = col; it.b.style.border = '1.5px solid ' + (on ? col : 'rgba(150,175,200,.35)');
