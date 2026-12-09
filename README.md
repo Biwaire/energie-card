@@ -227,6 +227,8 @@ Vos réglages enregistrés dans le navigateur (thème, rappels, seuils, Watt) so
 
 Ajoutez jusqu'à **6 boutons** pour piloter ce que vous voulez depuis le tableau : prises connectées (Shelly…), lumières, volets, ventilateurs, scripts, scènes. Dans l'éditeur, rubrique **Boutons personnalisés** : choisissez l'entité, un nom et une icône.
 
+- **Un capteur** (gaz, eau, température, compteur…) affiche **sa valeur avec son unité** (ex. « 1,25 m³ », « 350 L »), toujours visible ; un appui ouvre sa fenêtre détail. L'icône est choisie d'après le type de capteur (🔥 gaz, 💧 eau…) si vous n'en mettez pas.
+
 - **Un appui** allume ou éteint (ouvre ou ferme un volet, lance un script ou une scène).
 - **Un appui long** ouvre la fenêtre détail de Home Assistant (historique, réglages).
 - Le bouton s'allume en **vert** quand l'appareil est en marche et affiche sa consommation si la prise la fournit (ou si vous indiquez un capteur de consommation).
